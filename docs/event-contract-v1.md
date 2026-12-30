@@ -7,6 +7,8 @@
 
 ## 1. Regras fundamentais
 
+O schema JSON Schema Draft 2020-12 correspondente está em [schemas/event-envelope-v1.schema.json](../schemas/event-envelope-v1.schema.json). Ele valida somente o envelope mínimo e permite propriedades adicionais para preservar evolução e campos ainda desconhecidos.
+
 1. O Viewer cria um `event_id` UUID antes de gravar o evento na outbox.
 2. O evento completo é imutável depois de enfileirado. Retry reutiliza o mesmo ID e o mesmo conteúdo.
 3. Cada linha é um objeto JSON válido e independente. Não usar pretty-print nem quebras de linha dentro do objeto (strings devem escapar newline como `\\n`).
