@@ -1,0 +1,12 @@
+[Unit]
+Description=Consistent SQLite backup for TFT Logs API
+After=tft-logs.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/ia-tft-logs/ia-tft-logs.env
+Environment=BACKUP_DIR=/var/backups/tft-logs
+Environment=RETENTION_DAYS=14
+ExecStart=/opt/ia-tft-logs/scripts/backup-sqlite.sh
+UMask=0077
