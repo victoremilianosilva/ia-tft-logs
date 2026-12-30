@@ -137,6 +137,8 @@ public class MatchFinalizationController {
         long actualCount = 0;
         Map<String, Long> actualTypes = new TreeMap<>();
         Map<String, PlayerStats> actualPlayers = new TreeMap<>();
+        boolean tooManyPlayers = false;
+        boolean tooManyEventTypes = false;
         MessageDigest allDigest = newDigest();
         try (PreparedStatement query = connection.prepareStatement("""
                 SELECT event_id, event_type, player_id, raw_sha256
@@ -152,11 +154,23 @@ public class MatchFinalizationController {
                     String player = rs.getString("player_id");
                     String digest = rs.getString("raw_sha256");
                     updateDigest(allDigest, id, digest);
-                    actualTypes.merge(type, 1L, Long::sum);
+                    if (actualTypes.containsKey(type) || actualTypes.size() < 128) {
+                        actualTypes.merge(type, 1L, Long::sum);
+                    } else {
+                        tooManyEventTypes = true;
+                    }
                     if (player != null) {
-                        PlayerStats stats = actualPlayers.computeIfAbsent(player, ignored -> new PlayerStats());
-                        stats.eventCount++;
-                        updateDigest(stats.digest, id, digest);
+                        PlayerStats stats = actualPlayers.get(player);
+                        if (stats == null && actualPlayers.size() < 8) {
+                            stats = new PlayerStats();
+                            actualPlayers.put(player, stats);
+                        } else if (stats == null) {
+                            tooManyPlayers = true;
+                        }
+                        if (stats != null) {
+                            stats.eventCount++;
+                            updateDigest(stats.digest, id, digest);
+                        }
                     }
                 }
             }
@@ -209,6 +223,7 @@ public class MatchFinalizationController {
                     String playerId = rs.getString("player_id");
                     long current = rs.getLong("player_sequence");
                     PlayerStats stats = actualPlayers.get(playerId);
+                    if (stats == null) continue;
                     stats.sequenceCount++;
                     if (!playerId.equals(previousPlayer)) {
                         stats.sequenceMin = current;
@@ -230,7 +245,8 @@ public class MatchFinalizationController {
 
         List<String> mismatches = new ArrayList<>();
         if (expectedCount != actualCount) mismatches.add("event_count");
-        if (!expectedTypes.equals(actualTypes)) mismatches.add("event_types");
+        if (!expectedTypes.equals(actualTypes) || tooManyEventTypes) mismatches.add("event_types");
+        if (tooManyPlayers) mismatches.add("player_limit_exceeded");
         boolean hashConflict = !expectedHash.equals(actualHash);
         if (hashConflict) mismatches.add("events_sha256");
 
