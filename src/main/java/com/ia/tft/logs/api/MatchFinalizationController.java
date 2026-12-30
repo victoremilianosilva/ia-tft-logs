@@ -28,6 +28,7 @@ public class MatchFinalizationController {
     @Post("/{matchId}/finalize")
     public Map<String, Object> finalizeMatch(@PathVariable String matchId, @Body Map<String, Object> manifest)
             throws SQLException {
+        if (manifest == null) throw new HttpStatusException(HttpStatus.BAD_REQUEST, "Manifest is required");
         if (matchId == null || matchId.isBlank() || matchId.length() > 128) {
             throw new HttpStatusException(HttpStatus.BAD_REQUEST, "Invalid matchId");
         }
@@ -59,7 +60,7 @@ public class MatchFinalizationController {
                     }
                 }
 
-                if ("complete".equals(currentStatus) && currentManifest != null
+                if (currentManifest != null && !"finalization_pending".equals(currentStatus)
                         && mapper.readTree(manifestJson).equals(mapper.readTree(currentManifest))) {
                     Map<String, Object> prior = latestResult(connection, matchId);
                     connection.commit();
@@ -128,6 +129,10 @@ public class MatchFinalizationController {
         long expectedGlobalMin = number(expectedGlobal.get("sequenceMin"), "globalSequence.sequenceMin");
         long expectedGlobalMax = number(expectedGlobal.get("sequenceMax"), "globalSequence.sequenceMax");
         long expectedGlobalCount = number(expectedGlobal.get("sequenceCount"), "globalSequence.sequenceCount");
+        if (expectedGlobalMin > expectedGlobalMax || (expectedGlobalCount == 0
+                && (expectedGlobalMin != 0 || expectedGlobalMax != 0))) {
+            throw new HttpStatusException(HttpStatus.BAD_REQUEST, "Invalid globalSequence range");
+        }
 
         long actualCount = 0;
         String actualHash;
@@ -189,9 +194,14 @@ public class MatchFinalizationController {
             long min = number(expected.get("sequenceMin"), "players.sequenceMin");
             long max = number(expected.get("sequenceMax"), "players.sequenceMax");
             List<Long> sequences = actual.sequences.stream().distinct().sorted().toList();
-            if (sequences.isEmpty() || sequences.get(0) != min || sequences.get(sequences.size() - 1) != max) {
+            long expectedSequenceCount = number(expected.get("sequenceCount"), "players.sequenceCount");
+            if (min > max || (expectedSequenceCount == 0 && (min != 0 || max != 0))
+                    || sequences.isEmpty() != (expectedSequenceCount == 0)
+                    || (!sequences.isEmpty() && (sequences.get(0) != min || sequences.get(sequences.size() - 1) != max))
+                    || expectedSequenceCount != actual.sequences.size()) {
                 mismatches.add("player_sequence_range:" + playerId);
             }
+            if (sequences.size() != actual.sequences.size()) mismatches.add("duplicate_player_sequence:" + playerId);
             addGaps(gaps, "player:" + playerId, sequences);
         }
         for (String actualPlayer : actualPlayers.keySet()) {
@@ -204,6 +214,7 @@ public class MatchFinalizationController {
                 || expectedGlobalCount != globalSequences.size()) {
             mismatches.add("global_sequence_range");
         }
+        if (sortedGlobal.size() != globalSequences.size()) mismatches.add("duplicate_global_sequence");
         addGaps(gaps, "global", sortedGlobal);
         if (!gaps.isEmpty()) mismatches.add("sequence_gaps");
 
@@ -251,6 +262,7 @@ public class MatchFinalizationController {
             number(player.get("eventCount"), "players.eventCount");
             number(player.get("sequenceMin"), "players.sequenceMin");
             number(player.get("sequenceMax"), "players.sequenceMax");
+            number(player.get("sequenceCount"), "players.sequenceCount");
             hash(player.get("eventsSha256"), "players.eventsSha256");
             if (result.put(id, player) != null) throw new HttpStatusException(HttpStatus.BAD_REQUEST, "Duplicate playerId");
         }
