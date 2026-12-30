@@ -66,6 +66,32 @@ class MatchFinalizationControllerTest {
     }
 
     @Test
+    void completedMatchCanBeReopenedWithReasonAndReverified() throws Exception {
+        Fixture fixture = new Fixture(temporaryDirectory.resolve("reopen.db"));
+        fixture.persist("event-1", 1, 1);
+        Map<String, Object> original = fixture.manifest(List.of("event-1"), 1, 1);
+        assertEquals("complete", fixture.controller.finalizeMatch("match-1", original).get("status"));
+
+        Map<String, Object> reopened = fixture.controller.reopen("match-1", Map.of("reason", "producer reconciliation"));
+        assertEquals("finalization_pending", reopened.get("status"));
+        assertEquals("complete", reopened.get("previousStatus"));
+        assertEquals(false, reopened.get("idempotent"));
+
+        Map<String, Object> retry = fixture.controller.reopen("match-1", Map.of("reason", "retry"));
+        assertEquals(true, retry.get("idempotent"));
+
+        Map<String, Object> corrected = fixture.manifest(List.of("event-1"), 1, 1);
+        corrected.put("eventCount", 2);
+        corrected.put("eventTypes", Map.of("ppo.decision", 2));
+        corrected.put("globalSequence", Map.of("sequenceMin", 1, "sequenceMax", 2, "sequenceCount", 2));
+        corrected.put("players", List.of(Map.of("playerId", "player-1", "eventCount", 2,
+                "sequenceMin", 1, "sequenceMax", 2, "sequenceCount", 2,
+                "eventsSha256", fixture.eventHash("event-1"))));
+        Map<String, Object> result = fixture.controller.finalizeMatch("match-1", corrected);
+        assertEquals("incomplete", result.get("status"));
+    }
+
+    @Test
     void missingPlayerSequenceIsReportedAsIncomplete() throws Exception {
         Fixture fixture = new Fixture(temporaryDirectory.resolve("gap.db"));
         fixture.persist("event-1", 1, 1);
