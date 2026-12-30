@@ -64,8 +64,8 @@ public class SqliteDatabase {
     public boolean isReady() {
         try (Connection connection = openConnection();
              Statement statement = connection.createStatement();
-             ResultSet result = statement.executeQuery("SELECT 1")) {
-            return result.next() && result.getInt(1) == 1;
+             ResultSet result = statement.executeQuery("SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1")) {
+            return result.next() && result.getInt(1) >= MIGRATIONS.size();
         } catch (SQLException exception) {
             return false;
         }
