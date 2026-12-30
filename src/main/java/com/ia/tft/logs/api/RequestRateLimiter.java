@@ -13,11 +13,15 @@ public class RequestRateLimiter {
         long now = System.currentTimeMillis();
         Window window = windows.get(key);
         if (window == null) {
-            if (windows.size() >= MAX_TRACKED_KEYS) evictExpired(now);
-            if (windows.size() >= MAX_TRACKED_KEYS) return false;
-            Window candidate = new Window(now);
-            Window existing = windows.putIfAbsent(key, candidate);
-            window = existing == null ? candidate : existing;
+            synchronized (windows) {
+                window = windows.get(key);
+                if (window == null) {
+                    if (windows.size() >= MAX_TRACKED_KEYS) evictExpired(now);
+                    if (windows.size() >= MAX_TRACKED_KEYS) return false;
+                    window = new Window(now);
+                    windows.put(key, window);
+                }
+            }
         }
         synchronized (window) {
             if (now - window.startedAt >= 60_000L || now < window.startedAt) {
