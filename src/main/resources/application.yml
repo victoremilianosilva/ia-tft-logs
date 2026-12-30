@@ -6,11 +6,6 @@ micronaut:
     port: ${API_PORT:8080}
     max-request-size: 4MB
     idle-timeout: 15s
-  executors:
-    blocking:
-      type: fixed
-      n-threads: 4
-      queue-capacity: 32
 storage:
   sqlite:
     path: ${SQLITE_PATH:./data/tft-logs.db}
