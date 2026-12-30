@@ -1,7 +1,7 @@
 CREATE TABLE match_finalization_history (
     history_id INTEGER PRIMARY KEY AUTOINCREMENT,
     match_id TEXT NOT NULL,
-    action TEXT NOT NULL CHECK (action IN ('finalization', 'late_event')),
+    action TEXT NOT NULL CHECK (action IN ('finalization', 'late_event', 'reopen')),
     status TEXT NOT NULL CHECK (status IN ('open', 'finalization_pending', 'complete', 'incomplete', 'conflict')),
     manifest_json TEXT,
     result_json TEXT NOT NULL,
