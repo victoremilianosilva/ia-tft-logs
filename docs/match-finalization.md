@@ -27,6 +27,7 @@ Autenticação: `X-Ingest-Token`. O corpo é JSON, limitado a 256 KiB.
       "eventCount": 2,
       "sequenceMin": 1,
       "sequenceMax": 2,
+      "sequenceCount": 2,
       "eventsSha256": "<sha256>"
     }
   ]
@@ -35,7 +36,7 @@ Autenticação: `X-Ingest-Token`. O corpo é JSON, limitado a 256 KiB.
 
 Os hashes são SHA-256 em hexadecimal minúsculo. Para obter `eventsSha256`, ordenar eventos por `event_id` em ordem lexicográfica e calcular o hash UTF-8 da concatenação de `event_id:raw_sha256\n` para cada evento. `raw_sha256` é o SHA-256 do JSON original do envelope, exatamente como persistido. O hash por jogador usa o mesmo algoritmo, considerando somente os eventos daquele jogador, também ordenados por `event_id`.
 
-`eventTypes` deve conter a contagem exata por tipo. `globalSequence` descreve o menor, maior e total de valores `global_sequence` não nulos. Cada jogador declara contagem de eventos e faixa de `player_sequence` não nula. A lista de jogadores aceita até oito entradas e não pode repetir `playerId`.
+`eventTypes` deve conter a contagem exata por tipo. `globalSequence` descreve o menor, maior e total de valores `global_sequence` não nulos. Cada jogador declara contagem de eventos e faixa de `player_sequence` não nula, além da quantidade de sequências presentes (`sequenceCount`). A lista de jogadores aceita até oito entradas e não pode repetir `playerId`.
 
 ## Estados
 
@@ -45,11 +46,11 @@ Os hashes são SHA-256 em hexadecimal minúsculo. Para obter `eventsSha256`, ord
 - `incomplete`: existem contagens/faixas divergentes, jogadores ausentes/inesperados ou lacunas de sequência.
 - `conflict`: hash global ou de jogador diverge do conteúdo efetivamente armazenado.
 
-A API compara a estrutura e os dados recebidos. Ela não presume que uma sequência comece em 1; compara os extremos declarados com os valores observados e detecta lacunas entre valores observados. A ausência de valores de sequência é representada por contagem zero e extremos zero.
+A API compara a estrutura e os dados recebidos. Ela não presume que uma sequência comece em 1; compara os extremos e as contagens declarados com os valores observados, detecta lacunas internas e rejeita sequências duplicadas. A ausência de valores de sequência é representada por contagem zero e extremos zero.
 
 ## Idempotência e eventos tardios
 
-Repetir a mesma finalização de uma partida `complete` retorna o resultado anterior com `idempotent=true`, sem criar uma nova entrada de histórico. Uma tentativa com manifesto diferente enquanto a partida ainda está `complete` retorna HTTP 409. Se um evento novo chegar após `complete`, ele é persistido normalmente e a mesma transação muda o estado para `finalization_pending`, registrando o evento tardio no histórico. O produtor pode então enviar um manifesto atualizado. Nenhum evento tardio é descartado silenciosamente.
+Repetir a mesma finalização sem que novos eventos tenham chegado retorna o resultado anterior com `idempotent=true`, inclusive quando o resultado anterior foi `incomplete` ou `conflict`, sem criar uma nova entrada de histórico. Uma tentativa com manifesto diferente enquanto a partida ainda está `complete` retorna HTTP 409. Se um evento novo chegar após `complete`, ele é persistido normalmente e a mesma transação muda o estado para `finalization_pending`, registrando o evento tardio no histórico. O produtor pode então enviar um manifesto atualizado. Nenhum evento tardio é descartado silenciosamente.
 
 Finalizações de estados `incomplete`, `conflict` ou `finalization_pending` podem ser reenviadas para verificação; cada tentativa efetiva fica preservada no histórico.
 
