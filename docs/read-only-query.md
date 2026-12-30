@@ -1,6 +1,6 @@
 # API de consulta read-only
 
-Base URL: `/api/v1`. Todas as rotas são somente leitura e retornam dados estruturados armazenados, sem produzir resumo ou substituir o payload original.
+Base URL: `/api/v1`. Todas as rotas são somente leitura e retornam dados estruturados armazenados, sem produzir resumo ou substituir o payload original. Exigem o escopo de leitura no header `X-Read-Token`, validado contra `READ_TOKEN_SHA256`.
 
 ## Rotas
 

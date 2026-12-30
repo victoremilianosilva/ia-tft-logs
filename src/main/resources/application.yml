@@ -5,8 +5,21 @@ micronaut:
     host: ${API_HOST:127.0.0.1}
     port: ${API_PORT:8080}
     max-request-size: 4MB
+    idle-timeout: 15s
+    read-idle-timeout: 15s
+    write-idle-timeout: 15s
 storage:
   sqlite:
     path: ${SQLITE_PATH:./data/tft-logs.db}
-ingest:
-  api-token: ${INGEST_API_TOKEN:}
+security:
+  tokens:
+    # SHA-256 hexadecimal digests only. Never put plaintext tokens in this file.
+    ingest-sha256: ${INGEST_TOKEN_SHA256:}
+    read-sha256: ${READ_TOKEN_SHA256:}
+  executor:
+    threads: ${DB_EXECUTOR_THREADS:4}
+    queue-capacity: ${DB_EXECUTOR_QUEUE_CAPACITY:32}
+  rate-limit:
+    ingest-per-minute: ${INGEST_RATE_PER_MINUTE:60}
+    read-per-minute: ${READ_RATE_PER_MINUTE:120}
+    global-per-minute: ${GLOBAL_RATE_PER_MINUTE:600}

@@ -2,7 +2,7 @@
 
 ## Endpoint
 
-`POST /v1/ingest/events` consome `application/x-ndjson` e exige `X-Ingest-Token`, configurado por `INGEST_API_TOKEN`. Token ausente no servidor desabilita a ingestão (503); token inválido retorna 401.
+`POST /v1/ingest/events` consome `application/x-ndjson` e exige o escopo de ingestão no header `X-Ingest-Token`. O servidor compara o SHA-256 do token recebido com `INGEST_TOKEN_SHA256`; o token em texto puro não é armazenado na configuração. Token não configurado desabilita a rota (503); token ausente/inválido retorna 401.
 
 Cada linha é validada independentemente. A API aceita até 256 eventos por lote, 256 KiB por linha e 4 MiB por corpo. A camada HTTP também limita o corpo antes de entregar o byte array ao controller.
 

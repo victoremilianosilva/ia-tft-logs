@@ -43,7 +43,8 @@ A configuração inicial de JVM é conservadora para a VPS de 1 GB; os limites a
 - [Guia de desenvolvimento e execução](docs/development.md)
 - [Persistência SQLite e migrações](docs/sqlite-persistence.md)
 - [API de consulta read-only e paginação](docs/read-only-query.md)
+- [Segurança, limites e proxy HTTPS](docs/security.md)
 
 ## Estado
 
-A base executável Micronaut, os endpoints de health/readiness e a camada inicial de persistência SQLite com migrações versionadas estão implementados. Ingestão HTTP e consulta paginada read-only estão implementadas. Segurança adicional e operação Linux serão entregues nas issues subsequentes.
+A base executável Micronaut, os endpoints de health/readiness, persistência SQLite, ingestão HTTP e consulta paginada read-only estão implementados. A camada de segurança e proteção de recursos está em revisão na API-06; operação Linux permanece na issue subsequente.

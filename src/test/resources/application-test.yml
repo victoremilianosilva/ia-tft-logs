@@ -1,2 +1,7 @@
-ingest:
-  api-token: test-secret
+security:
+  tokens:
+    ingest-sha256: 9caf06bb4436cdbfa20af9121a626bc1093c4f54b31c0fa937957856135345b6
+    read-sha256: f0fd6c09405cb6d3707d04067d8509cb924e62ae66fa02067c2bc467b0d721e4
+  rate-limit:
+    ingest-per-minute: 60
+    read-per-minute: 120
