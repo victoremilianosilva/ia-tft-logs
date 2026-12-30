@@ -6,7 +6,7 @@ if [[ ${EUID} -ne 0 ]]; then echo "Run as root" >&2; exit 1; fi
 if [[ $# -ne 1 ]]; then echo "Usage: $0 /path/to/tft-logs-backup.sqlite3" >&2; exit 2; fi
 
 BACKUP=$1
-SERVICE_NAME=${SERVICE_NAME:-tft-logs.service}
+SERVICE_NAME=${SERVICE_NAME:-ia-tft-logs.service}
 SQLITE_PATH=${SQLITE_PATH:-/var/lib/tft-logs/tft-logs.db}
 BACKUP_DIR=${BACKUP_DIR:-/var/backups/tft-logs}
 HEALTH_URL=${HEALTH_URL:-http://127.0.0.1:8080/health/ready}
