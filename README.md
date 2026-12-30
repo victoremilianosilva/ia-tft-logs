@@ -43,6 +43,7 @@ A configuração inicial de JVM é conservadora para a VPS de 1 GB; os limites a
 - [Guia de desenvolvimento e execução](docs/development.md)
 - [Persistência SQLite e migrações](docs/sqlite-persistence.md)
 - [API de consulta read-only e paginação](docs/read-only-query.md)
+- [Segurança, limites e proxy HTTPS](docs/security.md)
 
 ## Estado
 
