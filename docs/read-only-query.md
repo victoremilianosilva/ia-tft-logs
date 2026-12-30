@@ -27,3 +27,5 @@ Base URL: `/api/v1`. Todas as rotas são somente leitura e retornam dados estrut
 Listas retornam `items` e `nextCursor`. Cada evento inclui identidade, tipo, timestamp, jogador, sequências e `rawPayload` com o envelope JSON original. A API não faz transformações semânticas no conteúdo bruto.
 
 As rotas de consulta não executam operações de escrita e usam os índices definidos na migração inicial para match, jogador, tipo, timestamp e sequências.
+
+OpenAPI 3.0 com parâmetros e exemplo de cursor: [docs/openapi-query.yaml](openapi-query.yaml).
