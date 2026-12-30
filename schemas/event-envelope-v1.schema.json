@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/victoremilianosilva/ia-tft-logs/blob/main/schemas/event-envelope-v1.schema.json",
+  "title": "TFT Manager event envelope v1",
+  "description": "Validates the stable routing envelope only. Additional properties are intentionally allowed and the original NDJSON line must be stored without reserialization.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "match",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Producer-generated immutable idempotency key."
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Occurrence time from producer. Omit only when unavailable; server received_at is separate."
+    },
+    "producer": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "version": { "type": "string", "maxLength": 64 },
+        "session_id": { "type": "string", "maxLength": 128 }
+      },
+      "additionalProperties": true
+    },
+    "match": {
+      "type": "object",
+      "required": ["match_id"],
+      "properties": {
+        "match_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "engine_instance_id": {
+          "type": ["string", "null"],
+          "maxLength": 256
+        },
+        "engine_match_id": {
+          "type": ["string", "null"],
+          "maxLength": 256
+        }
+      },
+      "additionalProperties": true
+    },
+    "identity": {
+      "type": "object",
+      "properties": {
+        "player_id": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "seat": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "global_sequence": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "player_sequence": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "decision_sequence": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "payload": {
+      "type": "object",
+      "description": "Producer-defined event payload. No event-specific projection is allowed to replace the original event.",
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}
