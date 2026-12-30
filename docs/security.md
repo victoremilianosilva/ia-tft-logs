@@ -13,7 +13,7 @@ Envie o token original somente no header correspondente: X-Ingest-Token para POS
 | Corpo HTTP | 4 MiB |
 | Linha NDJSON | 256 KiB |
 | Eventos por lote | 256 |
-| Resposta serializada de consulta | 1 MiB |
+| Resposta serializada de consulta | 1 MiB (payload bruto por página limitado a 300 KiB) |
 | Consultas por token | 120/min |
 | Ingestões por token | 60/min |
 | Executor JDBC bloqueante | 4 threads |
