@@ -32,10 +32,10 @@ class EventIngestionControllerTest {
 
     @Test
     void retryIsDuplicateAndChangedBytesAreConflict() throws Exception {
-        String raw = event(EVENT, "\"value\":1");
+        String raw = event(eventId, "\"value\":1");
         assertEquals("persisted", post(raw).at("/results/0/status").asText());
         assertEquals("duplicate", post(raw).at("/results/0/status").asText());
-        assertEquals("conflict", post(event(EVENT, "\"value\":2")).at("/results/0/status").asText());
+        assertEquals("conflict", post(event(eventId, "\"value\":2")).at("/results/0/status").asText());
     }
 
     @Test
@@ -72,7 +72,7 @@ class EventIngestionControllerTest {
         return mapper.readTree(client.toBlocking().retrieve(request));
     }
 
-    private static String event(String id, String payloadFields) {
+    private String event(String id, String payloadFields) {
         return "{\"schema_version\":\"1.0\",\"event_id\":\"" + id
                 + "\",\"event_type\":\"test.event\",\"match\":{\"match_id\":\"" + matchId
                 + "\"},\"payload\":{" + payloadFields + "}}";
