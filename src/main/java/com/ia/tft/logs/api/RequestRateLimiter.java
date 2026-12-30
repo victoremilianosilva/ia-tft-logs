@@ -3,7 +3,6 @@ package com.ia.tft.logs.api;
 import jakarta.inject.Singleton;
 
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @Singleton
 public class RequestRateLimiter {
@@ -14,6 +13,7 @@ public class RequestRateLimiter {
         long now = System.currentTimeMillis();
         Window window = windows.get(key);
         if (window == null) {
+            if (windows.size() >= MAX_TRACKED_KEYS) evictExpired(now);
             if (windows.size() >= MAX_TRACKED_KEYS) return false;
             Window candidate = new Window(now);
             Window existing = windows.putIfAbsent(key, candidate);
@@ -28,6 +28,16 @@ public class RequestRateLimiter {
             window.requests++;
             return true;
         }
+    }
+
+    private void evictExpired(long now) {
+        windows.forEach((key, candidate) -> {
+            synchronized (candidate) {
+                if (now - candidate.startedAt >= 60_000L || now < candidate.startedAt) {
+                    windows.remove(key, candidate);
+                }
+            }
+        });
     }
 
     int trackedKeys() {
