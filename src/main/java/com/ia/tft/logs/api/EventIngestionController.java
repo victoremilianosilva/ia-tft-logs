@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ia.tft.logs.persistence.SqliteEventRepository;
 import com.ia.tft.logs.persistence.StoredEvent;
 import io.micronaut.context.annotation.Value;
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.MediaType;
 import io.micronaut.http.annotation.Body;
@@ -46,7 +47,7 @@ public class EventIngestionController {
     }
 
     @Post(uri = "/events", consumes = "application/x-ndjson", produces = MediaType.APPLICATION_JSON)
-    public IngestionResponse ingest(@Header("X-Ingest-Token") String suppliedToken, @Body byte[] body)
+    public IngestionResponse ingest(@Header("X-Ingest-Token") @Nullable String suppliedToken, @Body byte[] body)
             throws SQLException {
         authenticate(suppliedToken);
         if (body == null || body.length == 0) {

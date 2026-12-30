@@ -19,15 +19,15 @@ class EventIngestionControllerTest {
     @Inject @Client("/") HttpClient client;
     @Inject ObjectMapper mapper;
 
-    private static final String MATCH = "01941f00-1111-7000-8000-000000000001";
-    private static final String EVENT = "01941f2e-7b31-7a22-9d8f-0b1a2c3d4e5f";
+    private final String matchId = java.util.UUID.randomUUID().toString();
+    private final String eventId = java.util.UUID.randomUUID().toString();
 
     @Test
     void persistsAndAcknowledgesOnlyAfterDatabaseCommit() throws Exception {
-        String raw = event(EVENT, "\"unknown\":{\"preserve\":true}");
+        String raw = event(eventId, "\"unknown\":{\"preserve\":true}");
         JsonNode response = post(raw + "\n");
         assertEquals("persisted", response.at("/results/0/status").asText());
-        assertEquals(EVENT, response.at("/results/0/eventId").asText());
+        assertEquals(eventId, response.at("/results/0/eventId").asText());
     }
 
     @Test
@@ -40,8 +40,8 @@ class EventIngestionControllerTest {
 
     @Test
     void acceptsOutOfOrderEventsAndRejectsInvalidLinesIndividually() throws Exception {
-        String later = event("01941f2e-7b31-7a22-9d8f-0b1a2c3d4e60", "\"n\":2");
-        String earlier = event("01941f2e-7b31-7a22-9d8f-0b1a2c3d4e61", "\"n\":1");
+        String later = event(java.util.UUID.randomUUID().toString(), "\"n\":2");
+        String earlier = event(java.util.UUID.randomUUID().toString(), "\"n\":1");
         JsonNode response = post(later + "\nnot-json\n" + earlier);
         assertEquals("persisted", response.at("/results/0/status").asText());
         assertEquals("rejected", response.at("/results/1/status").asText());
@@ -52,7 +52,7 @@ class EventIngestionControllerTest {
     @Test
     void requiresTokenAndEnforcesBatchLimit() {
         HttpClientResponseException unauthorized = assertThrows(HttpClientResponseException.class,
-                () -> client.toBlocking().exchange(HttpRequest.POST("/v1/ingest/events", event(EVENT, ""))
+                () -> client.toBlocking().exchange(HttpRequest.POST("/v1/ingest/events", event(eventId, ""))
                         .contentType(MediaType.of("application/x-ndjson"))));
         assertEquals(HttpStatus.UNAUTHORIZED, unauthorized.getStatus());
 
@@ -74,7 +74,7 @@ class EventIngestionControllerTest {
 
     private static String event(String id, String payloadFields) {
         return "{\"schema_version\":\"1.0\",\"event_id\":\"" + id
-                + "\",\"event_type\":\"test.event\",\"match\":{\"match_id\":\"" + MATCH
+                + "\",\"event_type\":\"test.event\",\"match\":{\"match_id\":\"" + matchId
                 + "\"},\"payload\":{" + payloadFields + "}}";
     }
 }
