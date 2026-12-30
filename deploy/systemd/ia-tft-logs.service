@@ -1,0 +1,50 @@
+[Unit]
+Description=TFT Logs API
+Documentation=https://github.com/victoremilianosilva/ia-tft-logs
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=tft-logs
+Group=tft-logs
+WorkingDirectory=/opt/ia-tft-logs
+EnvironmentFile=/etc/ia-tft-logs/ia-tft-logs.env
+Environment="JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -Xss512k -XX:+ExitOnOutOfMemoryError"
+ExecStartPre=/usr/bin/test -r /opt/ia-tft-logs/ia-tft-logs.jar
+ExecStart=/usr/bin/java -jar /opt/ia-tft-logs/ia-tft-logs.jar
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=90s
+TimeoutStopSec=30s
+KillSignal=SIGTERM
+SuccessExitStatus=143
+UMask=0027
+
+# Conservative starting limits for a 1 GiB VPS; measure before production.
+MemoryHigh=600M
+MemoryMax=700M
+CPUQuota=150%
+TasksMax=64
+LimitNOFILE=4096
+
+# The service can write only to its persistent SQLite directory.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/tft-logs
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tft-logs
+
+[Install]
+WantedBy=multi-user.target
