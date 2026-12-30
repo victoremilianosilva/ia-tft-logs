@@ -75,7 +75,7 @@ public class ApiSecurityFilter implements HttpServerFilter {
 
         String rateKey = (ingest ? "ingest:" : "read:") + HexFormat.of().formatHex(suppliedHash);
         int limit = ingest ? ingestPerMinute : readPerMinute;
-        if (!rateLimiter.allow("global", globalPerMinute) || !rateLimiter.allow(rateKey, limit)) {
+        if (!rateLimiter.allow(rateKey, limit) || !rateLimiter.allow("global", globalPerMinute)) {
             return Publishers.just(HttpResponse.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "60"));
         }
         return chain.proceed(request);
