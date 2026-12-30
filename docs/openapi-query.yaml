@@ -5,6 +5,8 @@ info:
   description: Read-only paginated access to stored match and raw event evidence.
 servers:
   - url: /api/v1
+security:
+  - ReadToken: []
 paths:
   /matches:
     get:
@@ -144,6 +146,11 @@ paths:
         '200': { description: Integrity record }
         '404': { description: Match not found }
 components:
+  securitySchemes:
+    ReadToken:
+      type: apiKey
+      in: header
+      name: X-Read-Token
   parameters:
     MatchId:
       name: matchId
