@@ -26,7 +26,7 @@ class MatchFinalizationControllerTest {
         fixture.persist("event-1", 1, 1);
         fixture.persist("event-2", 2, 2);
 
-        Map<String, Object> manifest = fixture.manifest(List.of("event-1", "event-2"), 2, 2);
+        Map<String, Object> manifest = fixture.manifest(List.of("event-1", "event-2"), 1, 2);
         Map<String, Object> first = fixture.controller.finalizeMatch("match-1", manifest);
         assertEquals("complete", first.get("status"));
         assertEquals(false, first.get("idempotent"));
@@ -44,7 +44,7 @@ class MatchFinalizationControllerTest {
             assertEquals("finalization_pending", rs.getString(1));
         }
 
-        Map<String, Object> updated = fixture.manifest(List.of("event-1", "event-2", "event-3"), 3, 3);
+        Map<String, Object> updated = fixture.manifest(List.of("event-1", "event-2", "event-3"), 1, 3);
         Map<String, Object> finalResult = fixture.controller.finalizeMatch("match-1", updated);
         assertEquals("complete", finalResult.get("status"));
 
