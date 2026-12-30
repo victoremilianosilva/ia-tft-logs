@@ -110,7 +110,7 @@ class MatchFinalizationControllerTest {
         Map<String, Object> manifest(List<String> ids, long min, long max) throws Exception {
             List<String> sorted = ids.stream().sorted().toList();
             StringBuilder all = new StringBuilder();
-            for (String id : sorted) all.append(id).append(':').append(eventHash(id)).append('\\n');
+            for (String id : sorted) all.append(id).append(':').append(eventHash(id)).append('\n');
             return new LinkedHashMap<>(Map.of(
                     "version", "1.0",
                     "eventCount", ids.size(),
