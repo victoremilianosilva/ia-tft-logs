@@ -8,12 +8,22 @@ micronaut:
     idle-timeout: 15s
     read-idle-timeout: 15s
     write-idle-timeout: 15s
+  mcp:
+    server:
+      enabled: true
+      transport: HTTP
+      endpoint: /mcp
+      info:
+        name: ia-tft-logs
+        version: 0.1.0
 storage:
   sqlite:
     path: ${SQLITE_PATH:./data/tft-logs.db}
 security:
+  auth:
+    # Explicitly opt in only for isolated testing. Never enable on a public deployment.
+    disabled: ${AUTH_DISABLED:false}
   tokens:
-    # SHA-256 hexadecimal digests only. Never put plaintext tokens in this file.
     ingest-sha256: ${INGEST_TOKEN_SHA256:}
     read-sha256: ${READ_TOKEN_SHA256:}
   executor:

@@ -22,22 +22,26 @@ import java.util.HexFormat;
 public class ApiSecurityFilter implements HttpServerFilter {
     private static final String INGEST_PATH = "/v1/ingest/";
     private static final String READ_PATH = "/api/";
+    private static final String MCP_PATH = "/mcp";
     private final byte[] ingestTokenHash;
     private final byte[] readTokenHash;
     private final RequestRateLimiter rateLimiter;
     private final int ingestPerMinute;
     private final int readPerMinute;
     private final int globalPerMinute;
+    private final boolean authDisabled;
 
     public ApiSecurityFilter(
             @Value("${security.tokens.ingest-sha256:}") String ingestHash,
             @Value("${security.tokens.read-sha256:}") String readHash,
+            @Value("${security.auth.disabled:false}") boolean authDisabled,
             @Value("${security.rate-limit.ingest-per-minute:60}") int ingestPerMinute,
             @Value("${security.rate-limit.read-per-minute:120}") int readPerMinute,
             @Value("${security.rate-limit.global-per-minute:600}") int globalPerMinute,
             RequestRateLimiter rateLimiter) {
         this.ingestTokenHash = parseHash(ingestHash);
         this.readTokenHash = parseHash(readHash);
+        this.authDisabled = authDisabled;
         this.ingestPerMinute = Math.max(1, ingestPerMinute);
         this.readPerMinute = Math.max(1, readPerMinute);
         this.globalPerMinute = Math.max(1, globalPerMinute);
@@ -47,21 +51,25 @@ public class ApiSecurityFilter implements HttpServerFilter {
     @Override
     public Publisher<MutableHttpResponse<?>> doFilter(HttpRequest<?> request, ServerFilterChain chain) {
         String path = request.getPath();
-        if (path.equals("/health/live") || path.equals("/health/ready")
-                || (!path.startsWith(INGEST_PATH) && !path.startsWith(READ_PATH))) {
-            return chain.proceed(request);
-        }
+        if (path.equals("/health/live") || path.equals("/health/ready")) return chain.proceed(request);
 
-        final boolean ingest = path.startsWith(INGEST_PATH);
+        boolean ingest = path.startsWith(INGEST_PATH);
+        boolean read = path.startsWith(READ_PATH);
+        boolean mcp = path.equals(MCP_PATH) || path.startsWith(MCP_PATH + "/");
+        if (!ingest && !read && !mcp) return chain.proceed(request);
+
         if ((ingest && !request.getMethod().name().equals("POST"))
-                || (!ingest && !request.getMethod().name().equals("GET"))) {
+                || (read && !request.getMethod().name().equals("GET"))) {
             return Publishers.just(HttpResponse.status(HttpStatus.METHOD_NOT_ALLOWED));
         }
 
-        byte[] expected = ingest ? ingestTokenHash : readTokenHash;
-        if (expected == null) {
-            return Publishers.just(HttpResponse.status(HttpStatus.SERVICE_UNAVAILABLE));
+        if (authDisabled) {
+            return allowByRateLimit(chain, request, ingest ? "ingest:test-mode" : "read:test-mode",
+                    ingest ? ingestPerMinute : readPerMinute);
         }
+
+        byte[] expected = ingest ? ingestTokenHash : readTokenHash;
+        if (expected == null) return Publishers.just(HttpResponse.status(HttpStatus.SERVICE_UNAVAILABLE));
 
         String supplied = request.getHeaders().get(ingest ? "X-Ingest-Token" : "X-Read-Token");
         if (supplied == null || supplied.isBlank()) {
@@ -72,9 +80,12 @@ public class ApiSecurityFilter implements HttpServerFilter {
         if (!MessageDigest.isEqual(expected, suppliedHash)) {
             return Publishers.just(HttpResponse.status(HttpStatus.UNAUTHORIZED));
         }
-
         String rateKey = (ingest ? "ingest:" : "read:") + HexFormat.of().formatHex(suppliedHash);
-        int limit = ingest ? ingestPerMinute : readPerMinute;
+        return allowByRateLimit(chain, request, rateKey, ingest ? ingestPerMinute : readPerMinute);
+    }
+
+    private Publisher<MutableHttpResponse<?>> allowByRateLimit(ServerFilterChain chain, HttpRequest<?> request,
+                                                                String rateKey, int limit) {
         if (!rateLimiter.allow(rateKey, limit) || !rateLimiter.allow("global", globalPerMinute)) {
             return Publishers.just(HttpResponse.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "60"));
         }
