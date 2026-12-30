@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily backup timer for TFT Logs API
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=30m
+Persistent=true
+Unit=tft-logs-backup.service
+
+[Install]
+WantedBy=timers.target
