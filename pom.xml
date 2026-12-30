@@ -14,6 +14,7 @@
         <maven.compiler.release>21</maven.compiler.release>
         <micronaut.version>4.8.3</micronaut.version>
         <micronaut.maven.plugin.version>4.11.6</micronaut.maven.plugin.version>
+        <micronaut.test.resources.version>2.8.0</micronaut.test.resources.version>
     </properties>
 
     <dependencyManagement>
