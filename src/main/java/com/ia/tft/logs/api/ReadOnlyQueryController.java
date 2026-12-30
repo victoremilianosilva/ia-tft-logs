@@ -23,6 +23,7 @@ public class ReadOnlyQueryController {
     private static final int DEFAULT_LIMIT = 50;
     private static final int MAX_LIMIT = 100;
     private static final int MAX_RESPONSE_BYTES = 1024 * 1024;
+    private static final int MAX_PAGE_RAW_BYTES = 300 * 1024;
     private static final int QUERY_TIMEOUT_SECONDS = 10;
     private final SqliteDatabase database;
     private final ObjectMapper mapper;
@@ -155,19 +156,26 @@ public class ReadOnlyQueryController {
             ps.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
             for (int i = 0; i < args.size(); i++) ps.setObject(i + 1, args.get(i));
             List<Map<String, Object>> rows = new ArrayList<>();
+            boolean more = false;
+            int rawPayloadBytes = 0;
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
+                    String rawPayload = rs.getString("raw_json");
+                    int rowPayloadBytes = rawPayload.getBytes(StandardCharsets.UTF_8).length;
+                    if (rows.size() >= size || rawPayloadBytes + rowPayloadBytes > MAX_PAGE_RAW_BYTES) {
+                        more = true;
+                        break;
+                    }
                     Map<String, Object> row = new LinkedHashMap<>();
                     row.put("eventId", rs.getString("event_id")); row.put("eventType", rs.getString("event_type"));
                     row.put("occurredAt", rs.getString("occurred_at")); row.put("receivedAt", rs.getString("received_at"));
                     row.put("playerId", rs.getString("player_id")); row.put("seat", rs.getObject("seat"));
                     row.put("globalSequence", rs.getObject("global_sequence")); row.put("playerSequence", rs.getObject("player_sequence"));
-                    row.put("decisionSequence", rs.getObject("decision_sequence")); row.put("rawPayload", rs.getString("raw_json"));
+                    row.put("decisionSequence", rs.getObject("decision_sequence")); row.put("rawPayload", rawPayload);
                     rows.add(row);
+                    rawPayloadBytes += rowPayloadBytes;
                 }
             }
-            boolean more = rows.size() > size;
-            if (more) rows.remove(rows.size() - 1);
             String next = more && !rows.isEmpty() ? encode(new Cursor((String) rows.get(rows.size()-1).get("receivedAt"),
                     (String) rows.get(rows.size()-1).get("eventId"))) : null;
             return page(rows, next);
