@@ -92,9 +92,13 @@ class MatchFinalizationControllerTest {
         corrected.put("eventCount", 2);
         corrected.put("eventTypes", Map.of("ppo.decision", 2));
         corrected.put("globalSequence", Map.of("sequenceMin", 1, "sequenceMax", 2, "sequenceCount", 2));
-        corrected.put("players", List.of(Map.of("playerId", "player-1", "eventCount", 2,
-                "sequenceMin", 1, "sequenceMax", 2, "sequenceCount", 2,
-                "eventsSha256", fixture.eventHash("event-1"))));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> correctedPlayer = new LinkedHashMap<>(
+                (Map<String, Object>) ((List<?>) corrected.get("players")).get(0));
+        correctedPlayer.put("eventCount", 2);
+        correctedPlayer.put("sequenceMax", 2);
+        correctedPlayer.put("sequenceCount", 2);
+        corrected.put("players", List.of(correctedPlayer));
         Map<String, Object> result = fixture.controller.finalizeMatch("match-1", corrected);
         assertEquals("incomplete", result.get("status"));
     }
