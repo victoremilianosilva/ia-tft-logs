@@ -2,6 +2,7 @@ package com.ia.tft.logs.api;
 
 import io.micronaut.context.annotation.Bean;
 import io.micronaut.context.annotation.Factory;
+import io.micronaut.context.annotation.Value;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
 
@@ -16,8 +17,10 @@ public class BoundedDatabaseExecutorFactory {
     @Bean(preDestroy = "shutdown")
     @Singleton
     @Named("bounded-db")
-    public ThreadPoolExecutor boundedDatabaseExecutor() {
-        return create(4, 32);
+    public ThreadPoolExecutor boundedDatabaseExecutor(
+            @Value("${security.executor.threads:4}") int threads,
+            @Value("${security.executor.queue-capacity:32}") int queueCapacity) {
+        return create(Math.min(8, Math.max(1, threads)), Math.min(128, Math.max(1, queueCapacity)));
     }
 
     static ThreadPoolExecutor create(int threads, int queueCapacity) {
