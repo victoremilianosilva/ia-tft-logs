@@ -27,17 +27,20 @@ public class ApiSecurityFilter implements HttpServerFilter {
     private final RequestRateLimiter rateLimiter;
     private final int ingestPerMinute;
     private final int readPerMinute;
+    private final int globalPerMinute;
 
     public ApiSecurityFilter(
             @Value("${security.tokens.ingest-sha256:}") String ingestHash,
             @Value("${security.tokens.read-sha256:}") String readHash,
             @Value("${security.rate-limit.ingest-per-minute:60}") int ingestPerMinute,
             @Value("${security.rate-limit.read-per-minute:120}") int readPerMinute,
+            @Value("${security.rate-limit.global-per-minute:600}") int globalPerMinute,
             RequestRateLimiter rateLimiter) {
         this.ingestTokenHash = parseHash(ingestHash);
         this.readTokenHash = parseHash(readHash);
         this.ingestPerMinute = Math.max(1, ingestPerMinute);
         this.readPerMinute = Math.max(1, readPerMinute);
+        this.globalPerMinute = Math.max(1, globalPerMinute);
         this.rateLimiter = rateLimiter;
     }
 
@@ -50,8 +53,8 @@ public class ApiSecurityFilter implements HttpServerFilter {
         }
 
         final boolean ingest = path.startsWith(INGEST_PATH);
-        if ((ingest && !request.getMethodName().equals("POST"))
-                || (!ingest && !request.getMethodName().equals("GET"))) {
+        if ((ingest && !request.getMethod().name().equals("POST"))
+                || (!ingest && !request.getMethod().name().equals("GET"))) {
             return Publishers.just(HttpResponse.status(HttpStatus.METHOD_NOT_ALLOWED));
         }
 
@@ -72,7 +75,7 @@ public class ApiSecurityFilter implements HttpServerFilter {
 
         String rateKey = (ingest ? "ingest:" : "read:") + HexFormat.of().formatHex(suppliedHash);
         int limit = ingest ? ingestPerMinute : readPerMinute;
-        if (!rateLimiter.allow(rateKey, limit)) {
+        if (!rateLimiter.allow("global", globalPerMinute) || !rateLimiter.allow(rateKey, limit)) {
             return Publishers.just(HttpResponse.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "60"));
         }
         return chain.proceed(request);
