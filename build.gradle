@@ -1,0 +1,37 @@
+plugins {
+    id "io.micronaut.application" version "4.5.4"
+}
+group = "com.ia.tft.logs"
+version = "0.1.0"
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+micronaut {
+    version "4.8.3"
+    runtime "netty"
+    testRuntime "junit5"
+    processing {
+        incremental true
+        annotations "com.ia.tft.logs.*"
+    }
+}
+dependencies {
+    annotationProcessor("io.micronaut:micronaut-http-validation")
+    implementation("io.micronaut:micronaut-runtime")
+    implementation("io.micronaut:micronaut-http-server-netty")
+    implementation("io.micronaut.serde:micronaut-serde-jackson")
+    annotationProcessor("io.micronaut.serde:micronaut-serde-processor")
+    runtimeOnly("ch.qos.logback:logback-classic")
+    testImplementation("io.micronaut:micronaut-http-client")
+    testImplementation("io.micronaut.test:micronaut-test-junit5")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine")
+}
+application { mainClass = "com.ia.tft.logs.Application" }
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    testLogging { events "failed" }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = "UTF-8"
+    options.release = 21
+}
