@@ -1,0 +1,172 @@
+openapi: 3.0.3
+info:
+  title: TFT Logs Read-only Query API
+  version: 1.0.0
+  description: Read-only paginated access to stored match and raw event evidence.
+servers:
+  - url: /api/v1
+paths:
+  /matches:
+    get:
+      summary: List matches with stable cursor pagination
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Match page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page'
+              example:
+                items:
+                  - matchId: 5b9e5d2a-0a77-4f1c-96a5-2b6d0c4d8a10
+                    firstReceivedAt: '2026-12-30T12:00:00Z'
+                    lastReceivedAt: '2026-12-30T12:05:00Z'
+                    eventCount: 320
+                nextCursor: eyJ0aW1lIjoiLi4uIiwiaWQiOiIuLi4ifQ
+  /matches/{matchId}:
+    get:
+      summary: Get match metadata
+      parameters:
+        - $ref: '#/components/parameters/MatchId'
+      responses:
+        '200': { description: Match metadata }
+        '404': { description: Match not found }
+  /matches/{matchId}/events:
+    get:
+      summary: Query raw events
+      parameters:
+        - $ref: '#/components/parameters/MatchId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: playerId
+          in: query
+          schema: { type: string }
+        - name: eventType
+          in: query
+          schema: { type: string }
+        - name: sequenceMin
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: sequenceMax
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: from
+          in: query
+          description: Inclusive ISO timestamp lower bound for occurred_at
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: Inclusive ISO timestamp upper bound for occurred_at
+          schema: { type: string, format: date-time }
+      responses:
+        '200': { description: Raw event page }
+        '400': { description: Invalid cursor or filters }
+        '413': { description: Serialized response exceeds 1 MiB }
+  /matches/{matchId}/decisions:
+    get:
+      summary: Query PPO decision events
+      parameters:
+        - $ref: '#/components/parameters/MatchId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: playerId
+          in: query
+          schema: { type: string }
+        - name: sequenceMin
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: sequenceMax
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: from
+          in: query
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          schema: { type: string, format: date-time }
+      responses:
+        '200': { description: PPO decision page }
+  /matches/{matchId}/players/{playerId}:
+    get:
+      summary: Query a player's event feed
+      parameters:
+        - $ref: '#/components/parameters/MatchId'
+        - name: playerId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: eventType
+          in: query
+          schema: { type: string }
+        - name: sequenceMin
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: sequenceMax
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: from
+          in: query
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          schema: { type: string, format: date-time }
+      responses:
+        '200': { description: Player event page }
+  /matches/{matchId}/diagnostics:
+    get:
+      summary: Query diagnostic events
+      parameters:
+        - $ref: '#/components/parameters/MatchId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: playerId
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          schema: { type: string, format: date-time }
+      responses:
+        '200': { description: Diagnostic page }
+  /matches/{matchId}/integrity:
+    get:
+      summary: Get stored match integrity status
+      parameters:
+        - $ref: '#/components/parameters/MatchId'
+      responses:
+        '200': { description: Integrity record }
+        '404': { description: Match not found }
+components:
+  parameters:
+    MatchId:
+      name: matchId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque Base64URL continuation cursor returned by the previous page
+      schema: { type: string }
+  schemas:
+    Page:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { type: object }
+        nextCursor:
+          type: string
+          nullable: true
