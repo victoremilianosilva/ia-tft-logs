@@ -61,6 +61,16 @@ public class SqliteDatabase {
         return connection;
     }
 
+    public boolean isReady() {
+        try (Connection connection = openConnection();
+             Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery("SELECT 1")) {
+            return result.next() && result.getInt(1) == 1;
+        } catch (SQLException exception) {
+            return false;
+        }
+    }
+
     private void migrate() throws SQLException, IOException {
         try (Connection connection = openConnection()) {
             connection.setAutoCommit(false);
