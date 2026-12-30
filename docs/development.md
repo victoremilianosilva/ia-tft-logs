@@ -2,8 +2,8 @@
 
 ## Requisitos
 
-- JDK 21 (a toolchain do Gradle também exige que o JDK esteja disponível para compilação).
-- Gradle 8.14.3 ou versão compatível com o plugin Micronaut configurado no projeto.
+- JDK 21.
+- Maven 3.9 ou superior.
 - Acesso ao Maven Central na primeira compilação para resolver plugins e dependências.
 
 A aplicação não exige Docker, banco de dados externo ou serviços auxiliares nesta etapa.
@@ -13,15 +13,15 @@ A aplicação não exige Docker, banco de dados externo ou serviços auxiliares 
 Na raiz do repositório:
 
 ```bash
-gradle clean test
+mvn clean verify
 ```
 
-O build usa Java toolchain 21, UTF-8 e JUnit Platform. O workflow de CI executa a mesma suite com JDK 21 e Gradle 8.14.3.
+O build usa Java 21, UTF-8 e JUnit Platform. O workflow de CI executa a mesma validação com JDK 21 e cache local do Maven.
 
 ## Executar localmente
 
 ```bash
-gradle run
+mvn mn:run
 ```
 
 Por padrão, o servidor escuta somente em `127.0.0.1:8080`. Configure antes de iniciar:
@@ -32,7 +32,7 @@ Por padrão, o servidor escuta somente em `127.0.0.1:8080`. Configure antes de i
 Exemplo Linux:
 
 ```bash
-API_HOST=127.0.0.1 API_PORT=8080 gradle run
+API_HOST=127.0.0.1 API_PORT=8080 mvn mn:run
 ```
 
 PowerShell:
@@ -40,7 +40,7 @@ PowerShell:
 ```powershell
 $env:API_HOST = "127.0.0.1"
 $env:API_PORT = "8080"
-gradle run
+mvn mn:run
 ```
 
 ## Health checks
@@ -52,7 +52,7 @@ Ambos retornam JSON com `status=ok` e o nome do check. Não usar esses endpoints
 
 ## Memória
 
-O `gradle.properties` limita a JVM do processo Gradle. Isso não configura automaticamente a JVM da aplicação executada fora do Gradle nem representa uma medição de RSS. O perfil inicial de operação sugerido está documentado em [resource-budget.md](resource-budget.md) e deverá ser aplicado/ajustado no deploy da issue API-08, após medição.
+Os limites da JVM da aplicação não são definidos automaticamente por Maven e não representam uma medição de RSS. O perfil inicial de operação sugerido está documentado em [resource-budget.md](resource-budget.md) e deverá ser aplicado/ajustado no deploy da issue API-08, após medição.
 
 ## Segurança e exposição
 

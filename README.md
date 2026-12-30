@@ -19,11 +19,13 @@ Nunca commitar tokens, credenciais, chaves privadas ou dados de outras aplicaç�
 
 ## Desenvolvimento
 
-Requisitos: JDK 21 e Gradle 8.14.3 ou compatível.
+Requisitos: JDK 21 e Maven 3.9+.
+
+Na raiz do repositório:
 
 ```bash
-gradle test
-gradle run
+mvn clean verify
+mvn mn:run
 ```
 
 A aplicação inicia em `127.0.0.1:8080` por padrão. Para alterar o bind/porta, configure `API_HOST` e `API_PORT`. Os endpoints leves de processo são:
@@ -31,7 +33,7 @@ A aplicação inicia em `127.0.0.1:8080` por padrão. Para alterar o bind/porta,
 - `GET /health/live`
 - `GET /health/ready`
 
-A configuração inicial de JVM/Gradle é conservadora para a VPS de 1 GB; os limites ainda precisam ser medidos no ambiente real antes de produção. Consulte [guia de desenvolvimento](docs/development.md).
+A configuração inicial de JVM é conservadora para a VPS de 1 GB; os limites ainda precisam ser medidos no ambiente real antes de produção. Consulte [guia de desenvolvimento](docs/development.md).
 
 ## Documentação
 
