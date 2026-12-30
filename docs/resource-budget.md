@@ -19,11 +19,11 @@
 | Corpo HTTP de ingestão | 4 MiB | Rejeitar antes de buffer ilimitado. |
 | Evento/linha NDJSON | 256 KiB | Limitar custo de parse e armazenamento por item. |
 | Eventos por lote | 256 | Limitar transação, tempo e resposta. |
-| Concorrência de requisições | 4 | Backpressure na entrada. |
-| Escritas SQLite simultâneas | 1 | SQLite tem um escritor por vez. |
-| Consultas concorrentes | 2 | Evitar pressão de memória e I/O. |
-| Page size padrão | 100 | Resposta previsível. |
-| Page size máximo | 500 | Nunca aceitar paginação ilimitada. |
+| Executor de operações JDBC | 4 threads + fila limitada de 32 | Fila cheia retorna 503 retryable; não cria threads nem fila ilimitadas. |
+| Escritas SQLite simultâneas | 1 efetiva | SQLite serializa escritores; transações curtas. |
+| Rate limit | 60 ingestões/min, 120 consultas/min por token e 600/min global | Proteção em memória por instância; proxy deve adicionar limite por IP. |
+| Page size padrão | 50 | Resposta previsível. |
+| Page size máximo | 100 | Nunca aceitar paginação ilimitada. |
 | Resposta de consulta | 1 MiB | Evitar serialização/resposta excessiva. |
 | Timeout de requisição | 15 s | Cliente deve retry de forma idempotente. |
 | SQLite busy timeout | 5 s | Espera limitada por lock; depois retornar erro retryable. |
@@ -89,6 +89,7 @@ Não inferir capacidade de produção a partir de teste local sem registrar a di
 
 ## 8. Segurança mínima de exposição
 
+- Tokens independentes para ingestão e leitura; configuração guarda somente SHA-256 hexadecimal dos tokens. Rate limit por token e global.
 - API somente em loopback/rede privada atrás de HTTPS, ou TLS direto corretamente configurado.
 - Firewall bloqueia acesso público ao SQLite e portas internas.
 - Tokens de ingestão e leitura separados, escopos distintos e rotação documentada.
