@@ -62,6 +62,18 @@ class ReadOnlyQueryControllerTest {
                 () -> queries.match(UUID.randomUUID().toString())).getStatus());
     }
 
+    @Test
+    void largeRawPayloadsAreSplitBeforeTheResponseMemoryBudgetIsExceeded() throws SQLException {
+        String match = UUID.randomUUID().toString();
+        String largePayload = "{\"blob\":\"" + "x".repeat(200 * 1024) + "\"}";
+        events.persist(event(match, "test.large", 1, largePayload));
+        events.persist(event(match, "test.large", 2, largePayload));
+
+        var page = queries.events(match, 100, "", "", "test.large", 0, 0, "", "");
+        assertEquals(1, page.items().size());
+        assertNotNull(page.nextCursor());
+    }
+
     private StoredEvent event(String match, String type, long sequence, String payload) {
         String id = UUID.randomUUID().toString();
         String raw = "{\"schema_version\":\"1.0\",\"event_id\":\"" + id
