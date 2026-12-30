@@ -175,7 +175,7 @@ public class SqliteEventRepository {
 
                 try (PreparedStatement lateEvent = connection.prepareStatement("""
                         UPDATE match_integrity SET status = 'finalization_pending', updated_at = ?
-                        WHERE match_id = ? AND status = 'complete'
+                        WHERE match_id = ? AND status IN ('complete', 'incomplete', 'conflict')
                         """)) {
                     lateEvent.setString(1, event.receivedAt());
                     lateEvent.setString(2, event.matchId());
