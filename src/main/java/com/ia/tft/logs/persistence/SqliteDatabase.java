@@ -22,7 +22,7 @@ import java.util.List;
 
 @Context
 public class SqliteDatabase {
-    private static final List<String> MIGRATIONS = List.of("db/migration/V1__initial_schema.sql");
+    private static final List<String> MIGRATIONS = List.of("db/migration/V1__initial_schema.sql", "db/migration/V2__match_finalization_history.sql");
     private final String jdbcUrl;
 
     public SqliteDatabase(@Value("${storage.sqlite.path:./data/tft-logs.db}") String databasePath) {
