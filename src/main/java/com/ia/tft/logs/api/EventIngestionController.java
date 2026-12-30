@@ -9,7 +9,6 @@ import io.micronaut.http.MediaType;
 import io.micronaut.http.annotation.Body;
 import io.micronaut.http.annotation.Controller;
 import io.micronaut.http.annotation.Post;
-import io.micronaut.scheduling.TaskExecutors;
 import io.micronaut.scheduling.annotation.ExecuteOn;
 import io.micronaut.http.exceptions.HttpStatusException;
 import io.micronaut.serde.annotation.Serdeable;
@@ -28,7 +27,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @Controller("/v1/ingest")
-@ExecuteOn(TaskExecutors.BLOCKING)
+@ExecuteOn("bounded-db")
 public class EventIngestionController {
     static final int MAX_EVENTS = 256;
     static final int MAX_LINE_BYTES = 256 * 1024;
