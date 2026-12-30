@@ -1,5 +1,6 @@
 package com.ia.tft.logs.persistence;
 
+import io.micronaut.context.annotation.Context;
 import io.micronaut.context.annotation.Value;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -21,6 +22,7 @@ import java.util.HexFormat;
 import java.util.List;
 
 @Singleton
+@Context
 public class SqliteDatabase {
     private static final List<String> MIGRATIONS = List.of("db/migration/V1__initial_schema.sql");
     private final String jdbcUrl;
