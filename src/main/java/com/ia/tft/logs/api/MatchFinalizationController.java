@@ -135,17 +135,15 @@ public class MatchFinalizationController {
         }
 
         long actualCount = 0;
-        String actualHash;
         Map<String, Long> actualTypes = new TreeMap<>();
         Map<String, PlayerStats> actualPlayers = new TreeMap<>();
-        List<Long> globalSequences = new ArrayList<>();
+        MessageDigest allDigest = newDigest();
         try (PreparedStatement query = connection.prepareStatement("""
-                SELECT event_id, event_type, player_id, global_sequence, player_sequence, raw_sha256
+                SELECT event_id, event_type, player_id, raw_sha256
                 FROM ingested_events WHERE match_id = ? ORDER BY event_id
                 """)) {
             query.setQueryTimeout(10);
             query.setString(1, matchId);
-            StringBuilder all = new StringBuilder();
             try (ResultSet rs = query.executeQuery()) {
                 while (rs.next()) {
                     actualCount++;
@@ -153,24 +151,84 @@ public class MatchFinalizationController {
                     String type = rs.getString("event_type");
                     String player = rs.getString("player_id");
                     String digest = rs.getString("raw_sha256");
-                    all.append(id).append(':').append(digest).append('\n');
+                    updateDigest(allDigest, id, digest);
                     actualTypes.merge(type, 1L, Long::sum);
                     if (player != null) {
                         PlayerStats stats = actualPlayers.computeIfAbsent(player, ignored -> new PlayerStats());
-                        stats.count++;
-                        stats.hashInput.append(id).append(':').append(digest).append('\n');
-                        long seq = rs.getLong("player_sequence");
-                        if (!rs.wasNull()) stats.sequences.add(seq);
+                        stats.eventCount++;
+                        updateDigest(stats.digest, id, digest);
                     }
-                    long global = rs.getLong("global_sequence");
-                    if (!rs.wasNull()) globalSequences.add(global);
                 }
             }
-            actualHash = sha256(all.toString());
+        }
+        String actualHash = HexFormat.of().formatHex(allDigest.digest());
+
+        long globalSequenceCount = 0;
+        long globalSequenceMin = 0;
+        long globalSequenceMax = 0;
+        long gapCount = 0;
+        long duplicateSequenceCount = 0;
+        List<String> gaps = new ArrayList<>();
+        try (PreparedStatement query = connection.prepareStatement("""
+                SELECT global_sequence FROM ingested_events
+                WHERE match_id = ? AND global_sequence IS NOT NULL
+                ORDER BY global_sequence, event_id
+                """)) {
+            query.setQueryTimeout(10);
+            query.setString(1, matchId);
+            try (ResultSet rs = query.executeQuery()) {
+                long previous = Long.MIN_VALUE;
+                while (rs.next()) {
+                    long current = rs.getLong(1);
+                    globalSequenceCount++;
+                    if (globalSequenceCount == 1) globalSequenceMin = current;
+                    globalSequenceMax = current;
+                    if (globalSequenceCount > 1) {
+                        if (current == previous) duplicateSequenceCount++;
+                        else if (current > previous + 1) {
+                            gapCount++;
+                            addGap(gaps, "global", previous + 1, current - 1);
+                        }
+                    }
+                    previous = current;
+                }
+            }
+        }
+
+        try (PreparedStatement query = connection.prepareStatement("""
+                SELECT player_id, player_sequence FROM ingested_events
+                WHERE match_id = ? AND player_id IS NOT NULL AND player_sequence IS NOT NULL
+                ORDER BY player_id, player_sequence, event_id
+                """)) {
+            query.setQueryTimeout(10);
+            query.setString(1, matchId);
+            String previousPlayer = null;
+            long previous = Long.MIN_VALUE;
+            try (ResultSet rs = query.executeQuery()) {
+                while (rs.next()) {
+                    String playerId = rs.getString("player_id");
+                    long current = rs.getLong("player_sequence");
+                    PlayerStats stats = actualPlayers.get(playerId);
+                    stats.sequenceCount++;
+                    if (!playerId.equals(previousPlayer)) {
+                        stats.sequenceMin = current;
+                        previousPlayer = playerId;
+                        previous = Long.MIN_VALUE;
+                    }
+                    stats.sequenceMax = current;
+                    if (previous != Long.MIN_VALUE) {
+                        if (current == previous) duplicateSequenceCount++;
+                        else if (current > previous + 1) {
+                            gapCount++;
+                            addGap(gaps, "player:" + playerId, previous + 1, current - 1);
+                        }
+                    }
+                    previous = current;
+                }
+            }
         }
 
         List<String> mismatches = new ArrayList<>();
-        List<String> gaps = new ArrayList<>();
         if (expectedCount != actualCount) mismatches.add("event_count");
         if (!expectedTypes.equals(actualTypes)) mismatches.add("event_types");
         boolean hashConflict = !expectedHash.equals(actualHash);
@@ -184,39 +242,32 @@ public class MatchFinalizationController {
                 mismatches.add("missing_player:" + playerId);
                 continue;
             }
-            if (number(expected.get("eventCount"), "players.eventCount") != actual.count) {
+            if (number(expected.get("eventCount"), "players.eventCount") != actual.eventCount) {
                 mismatches.add("player_event_count:" + playerId);
             }
-            if (!hash(expected.get("eventsSha256"), "players.eventsSha256").equals(sha256(actual.hashInput.toString()))) {
+            if (!hash(expected.get("eventsSha256"), "players.eventsSha256")
+                    .equals(HexFormat.of().formatHex(actual.digest.digest()))) {
                 hashConflict = true;
                 mismatches.add("player_hash:" + playerId);
             }
             long min = number(expected.get("sequenceMin"), "players.sequenceMin");
             long max = number(expected.get("sequenceMax"), "players.sequenceMax");
-            List<Long> sequences = actual.sequences.stream().distinct().sorted().toList();
-            long expectedSequenceCount = number(expected.get("sequenceCount"), "players.sequenceCount");
-            if (min > max || (expectedSequenceCount == 0 && (min != 0 || max != 0))
-                    || sequences.isEmpty() != (expectedSequenceCount == 0)
-                    || (!sequences.isEmpty() && (sequences.get(0) != min || sequences.get(sequences.size() - 1) != max))
-                    || expectedSequenceCount != actual.sequences.size()) {
+            long sequenceCount = number(expected.get("sequenceCount"), "players.sequenceCount");
+            if (min > max || sequenceCount != actual.sequenceCount
+                    || (sequenceCount == 0 && (min != 0 || max != 0))
+                    || (sequenceCount > 0 && (min != actual.sequenceMin || max != actual.sequenceMax))) {
                 mismatches.add("player_sequence_range:" + playerId);
             }
-            if (sequences.size() != actual.sequences.size()) mismatches.add("duplicate_player_sequence:" + playerId);
-            addGaps(gaps, "player:" + playerId, sequences);
         }
         for (String actualPlayer : actualPlayers.keySet()) {
             if (!expectedPlayers.containsKey(actualPlayer)) mismatches.add("unexpected_player:" + actualPlayer);
         }
-        List<Long> sortedGlobal = globalSequences.stream().distinct().sorted().toList();
-        long actualGlobalMin = sortedGlobal.isEmpty() ? 0 : sortedGlobal.get(0);
-        long actualGlobalMax = sortedGlobal.isEmpty() ? 0 : sortedGlobal.get(sortedGlobal.size() - 1);
-        if (expectedGlobalMin != actualGlobalMin || expectedGlobalMax != actualGlobalMax
-                || expectedGlobalCount != globalSequences.size()) {
+        if (expectedGlobalMin != globalSequenceMin || expectedGlobalMax != globalSequenceMax
+                || expectedGlobalCount != globalSequenceCount) {
             mismatches.add("global_sequence_range");
         }
-        if (sortedGlobal.size() != globalSequences.size()) mismatches.add("duplicate_global_sequence");
-        addGaps(gaps, "global", sortedGlobal);
-        if (!gaps.isEmpty()) mismatches.add("sequence_gaps");
+        if (gapCount > 0) mismatches.add("sequence_gaps");
+        if (duplicateSequenceCount > 0) mismatches.add("duplicate_sequences");
 
         String status = hashConflict ? "conflict" : (mismatches.isEmpty() ? "complete" : "incomplete");
         Map<String, Object> result = new LinkedHashMap<>();
@@ -228,19 +279,35 @@ public class MatchFinalizationController {
         result.put("actualEventTypes", actualTypes);
         result.put("playersChecked", expectedPlayers.size());
         result.put("mismatches", mismatches);
+        result.put("sequenceGapCount", gapCount);
         result.put("sequenceGaps", gaps);
+        result.put("sequenceGapsTruncated", gapCount > gaps.size());
+        result.put("duplicateSequenceCount", duplicateSequenceCount);
         return result;
     }
 
-    private static void addGaps(List<String> gaps, String scope, List<Long> values) {
-        for (int i = 1; i < values.size(); i++) {
-            long previous = values.get(i - 1), current = values.get(i);
-            if (current > previous + 1) gaps.add(scope + ":" + (previous + 1) + "-" + (current - 1));
+    private static MessageDigest newDigest() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (java.security.NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("SHA-256 is unavailable", impossible);
         }
+    }
+
+    private static void updateDigest(MessageDigest digest, String eventId, String rawHash) {
+        digest.update(eventId.getBytes(StandardCharsets.UTF_8));
+        digest.update((byte) ':');
+        digest.update(rawHash.getBytes(StandardCharsets.US_ASCII));
+        digest.update((byte) '\n');
+    }
+
+    private static void addGap(List<String> gaps, String scope, long start, long end) {
+        if (gaps.size() < 100) gaps.add(scope + ":" + start + "-" + end);
     }
 
     private static Map<String, Long> counts(Object value, String field) {
         if (!(value instanceof Map<?, ?> map)) throw new HttpStatusException(HttpStatus.BAD_REQUEST, field + " must be an object");
+        if (map.size() > 128) throw new HttpStatusException(HttpStatus.BAD_REQUEST, field + " exceeds 128 event types");
         Map<String, Long> result = new TreeMap<>();
         for (Map.Entry<?, ?> entry : map.entrySet()) {
             if (!(entry.getKey() instanceof String key) || key.isBlank()) throw new HttpStatusException(HttpStatus.BAD_REQUEST, "Invalid " + field);
@@ -269,7 +336,6 @@ public class MatchFinalizationController {
         return result;
     }
 
-    private static Map<String, Long> counts(Object value, String field, boolean ignored) { return counts(value, field); }
     private static long number(Object value, String field) {
         if (!(value instanceof Number number) || number.doubleValue() != number.longValue() || number.longValue() < 0) {
             throw new HttpStatusException(HttpStatus.BAD_REQUEST, field + " must be a non-negative integer");
@@ -310,9 +376,11 @@ public class MatchFinalizationController {
         return fallback;
     }
     private static final class PlayerStats {
-        long count;
-        final StringBuilder hashInput = new StringBuilder();
-        final List<Long> sequences = new ArrayList<>();
+        long eventCount;
+        long sequenceCount;
+        long sequenceMin;
+        long sequenceMax;
+        final MessageDigest digest = newDigest();
     }
 
 }
