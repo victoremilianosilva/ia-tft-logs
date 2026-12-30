@@ -7,6 +7,8 @@ import io.micronaut.http.annotation.Get;
 import io.micronaut.http.annotation.PathVariable;
 import io.micronaut.http.annotation.QueryValue;
 import io.micronaut.http.exceptions.HttpStatusException;
+import io.micronaut.scheduling.TaskExecutors;
+import io.micronaut.scheduling.annotation.ExecuteOn;
 import jakarta.inject.Singleton;
 import com.ia.tft.logs.persistence.SqliteDatabase;
 
@@ -17,6 +19,7 @@ import java.util.*;
 import java.util.Base64;
 
 @Controller("/api/v1")
+@ExecuteOn(TaskExecutors.BLOCKING)
 public class ReadOnlyQueryController {
     private static final int DEFAULT_LIMIT = 50;
     private static final int MAX_LIMIT = 100;
