@@ -1,0 +1,6 @@
+micronaut:
+  application:
+    name: ia-tft-logs
+  server:
+    host: ${API_HOST:127.0.0.1}
+    port: ${API_PORT:8080}
