@@ -22,3 +22,4 @@ security:
   rate-limit:
     ingest-per-minute: ${INGEST_RATE_PER_MINUTE:60}
     read-per-minute: ${READ_RATE_PER_MINUTE:120}
+    global-per-minute: ${GLOBAL_RATE_PER_MINUTE:600}
