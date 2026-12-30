@@ -118,7 +118,8 @@ class MatchFinalizationControllerTest {
                     "eventTypes", Map.of("ppo.decision", ids.size()),
                     "globalSequence", Map.of("sequenceMin", min, "sequenceMax", max, "sequenceCount", ids.size()),
                     "players", List.of(Map.of("playerId", "player-1", "eventCount", ids.size(),
-                            "sequenceMin", min, "sequenceMax", max, "eventsSha256", sha256(all.toString())))
+                            "sequenceMin", min, "sequenceMax", max, "sequenceCount", ids.size(),
+                            "eventsSha256", sha256(all.toString())))
             ));
         }
 
