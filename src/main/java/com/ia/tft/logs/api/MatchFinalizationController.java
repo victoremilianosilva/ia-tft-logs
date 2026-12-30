@@ -114,6 +114,73 @@ public class MatchFinalizationController {
         }
     }
 
+    @Post("/{matchId}/reopen")
+    public Map<String, Object> reopen(@PathVariable String matchId, @Body Map<String, Object> request)
+            throws SQLException {
+        if (request == null || !(request.get("reason") instanceof String reason)
+                || reason.isBlank() || reason.length() > 256) {
+            throw new HttpStatusException(HttpStatus.BAD_REQUEST, "A reason of 1..256 characters is required");
+        }
+        try (Connection connection = database.openConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                String currentStatus;
+                String currentManifest;
+                try (PreparedStatement query = connection.prepareStatement(
+                        "SELECT status, manifest_json FROM match_integrity WHERE match_id = ?")) {
+                    query.setString(1, matchId);
+                    try (ResultSet rs = query.executeQuery()) {
+                        if (!rs.next()) throw new HttpStatusException(HttpStatus.NOT_FOUND, "Match not found");
+                        currentStatus = rs.getString("status");
+                        currentManifest = rs.getString("manifest_json");
+                    }
+                }
+                if ("finalization_pending".equals(currentStatus)) {
+                    connection.commit();
+                    return Map.of("matchId", matchId, "status", currentStatus, "idempotent", true);
+                }
+                if ("open".equals(currentStatus)) {
+                    throw new HttpStatusException(HttpStatus.CONFLICT, "An open match does not need reopening");
+                }
+                String now = Instant.now().toString();
+                try (PreparedStatement update = connection.prepareStatement("""
+                        UPDATE match_integrity SET status = 'finalization_pending', updated_at = ?
+                        WHERE match_id = ?
+                        """)) {
+                    update.setString(1, now);
+                    update.setString(2, matchId);
+                    update.executeUpdate();
+                }
+                Map<String, Object> result = new LinkedHashMap<>();
+                result.put("matchId", matchId);
+                result.put("status", "finalization_pending");
+                result.put("previousStatus", currentStatus);
+                result.put("reason", reason);
+                result.put("updatedAt", now);
+                result.put("idempotent", false);
+                try (PreparedStatement history = connection.prepareStatement("""
+                        INSERT INTO match_finalization_history(match_id, action, status, manifest_json, result_json, created_at)
+                        VALUES (?, 'reopen', 'finalization_pending', ?, ?, ?)
+                        """)) {
+                    history.setString(1, matchId);
+                    history.setString(2, currentManifest);
+                    history.setString(3, mapper.writeValueAsString(result));
+                    history.setString(4, now);
+                    history.executeUpdate();
+                }
+                connection.commit();
+                return result;
+            } catch (HttpStatusException e) {
+                connection.rollback();
+                throw e;
+            } catch (Exception e) {
+                connection.rollback();
+                if (e instanceof SQLException sql) throw sql;
+                throw new IllegalStateException("Could not reopen match finalization", e);
+            }
+        }
+    }
+
     private Map<String, Object> verify(Connection connection, String matchId, Map<String, Object> manifest)
             throws Exception {
         if (!"1.0".equals(manifest.get("version"))) {
