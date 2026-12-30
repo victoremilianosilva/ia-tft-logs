@@ -4,17 +4,15 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ia.tft.logs.persistence.SqliteEventRepository;
 import com.ia.tft.logs.persistence.StoredEvent;
-import io.micronaut.context.annotation.Value;
-import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.MediaType;
 import io.micronaut.http.annotation.Body;
 import io.micronaut.http.annotation.Controller;
-import io.micronaut.http.annotation.Header;
 import io.micronaut.http.annotation.Post;
+import io.micronaut.scheduling.TaskExecutors;
+import io.micronaut.scheduling.annotation.ExecuteOn;
 import io.micronaut.http.exceptions.HttpStatusException;
 import io.micronaut.serde.annotation.Serdeable;
-import jakarta.inject.Singleton;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -30,6 +28,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @Controller("/v1/ingest")
+@ExecuteOn(TaskExecutors.BLOCKING)
 public class EventIngestionController {
     static final int MAX_EVENTS = 256;
     static final int MAX_LINE_BYTES = 256 * 1024;
@@ -37,19 +36,13 @@ public class EventIngestionController {
 
     private final SqliteEventRepository repository;
     private final ObjectMapper mapper;
-    private final String ingestToken;
-
-    public EventIngestionController(SqliteEventRepository repository, ObjectMapper mapper,
-            @Value("${ingest.api-token:}") String ingestToken) {
+    public EventIngestionController(SqliteEventRepository repository, ObjectMapper mapper) {
         this.repository = repository;
         this.mapper = mapper;
-        this.ingestToken = ingestToken;
     }
 
     @Post(uri = "/events", consumes = "application/x-ndjson", produces = MediaType.APPLICATION_JSON)
-    public IngestionResponse ingest(@Nullable @Header("X-Ingest-Token") String suppliedToken, @Body byte[] body)
-            throws SQLException {
-        authenticate(suppliedToken);
+    public IngestionResponse ingest(@Body byte[] body) throws SQLException {
         if (body == null || body.length == 0) {
             throw new HttpStatusException(HttpStatus.BAD_REQUEST, "NDJSON body is required");
         }
@@ -104,17 +97,6 @@ public class EventIngestionController {
             }
         }
         return new IngestionResponse(UUID.randomUUID().toString(), results);
-    }
-
-    private void authenticate(String supplied) {
-        if (ingestToken == null || ingestToken.isBlank()) {
-            throw new HttpStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Ingestion token is not configured");
-        }
-        byte[] expected = ingestToken.getBytes(StandardCharsets.UTF_8);
-        byte[] actual = supplied == null ? new byte[0] : supplied.getBytes(StandardCharsets.UTF_8);
-        if (!java.security.MessageDigest.isEqual(expected, actual)) {
-            throw new HttpStatusException(HttpStatus.UNAUTHORIZED, "Invalid ingestion token");
-        }
     }
 
     private StoredEvent toStoredEvent(Map<String, Object> event, String raw) {
