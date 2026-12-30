@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@MicronautTest(propertySources = {}, properties = {"ingest.api-token=test-secret"})
+@MicronautTest(environments = "test")
 class EventIngestionControllerTest {
     @Inject @Client("/") HttpClient client;
     @Inject ObjectMapper mapper;
