@@ -145,6 +145,17 @@ paths:
       responses:
         '200': { description: Integrity record }
         '404': { description: Match not found }
+  /matches/{matchId}/integrity/history:
+    get:
+      summary: List finalization and late-event history
+      parameters:
+        - $ref: '#/components/parameters/MatchId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200': { description: Paginated integrity history }
+        '400': { description: Invalid cursor or limit }
+        '404': { description: Match not found }
 components:
   securitySchemes:
     ReadToken:
