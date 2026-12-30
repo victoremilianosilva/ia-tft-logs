@@ -21,7 +21,7 @@ Envie o token original somente no header correspondente: X-Ingest-Token para POS
 | Idle timeout HTTP | 15 s |
 | Chaves de rate limit em memória | 256 |
 
-Ajuste por variáveis de ambiente READ_RATE_PER_MINUTE, INGEST_RATE_PER_MINUTE, API_HOST, API_PORT e SQLITE_PATH. O rate limiter é local ao processo e por token; em uma instância única atende ao desenho atual. O mapa de janelas tem cardinalidade limitada. O executor JDBC tem threads e fila fixas para aplicar backpressure; saturação não cria threads ilimitadas.
+Ajuste por variáveis de ambiente READ_RATE_PER_MINUTE, INGEST_RATE_PER_MINUTE, GLOBAL_RATE_PER_MINUTE, DB_EXECUTOR_THREADS (1–8), DB_EXECUTOR_QUEUE_CAPACITY (1–128), API_HOST, API_PORT e SQLITE_PATH. O executor usa fila limitada e retorna 503 com Retry-After quando saturado. Consultas JDBC têm timeout de 10 s; conexões HTTP aplicam idle/read/write timeout de 15 s. O rate limiter é local ao processo e por token; em uma instância única atende ao desenho atual. O mapa de janelas tem cardinalidade limitada. O executor JDBC tem threads e fila fixas para aplicar backpressure; saturação não cria threads ilimitadas.
 
 CORS permanece desabilitado por padrão. Não habilite origens amplas nem use CORS como autenticação. Não exponha o arquivo SQLite, diretório de dados, WAL/SHM ou porta de administração na rede.
 
