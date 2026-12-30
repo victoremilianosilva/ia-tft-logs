@@ -23,6 +23,7 @@ public class ReadOnlyQueryController {
     private static final int DEFAULT_LIMIT = 50;
     private static final int MAX_LIMIT = 100;
     private static final int MAX_RESPONSE_BYTES = 1024 * 1024;
+    private static final int QUERY_TIMEOUT_SECONDS = 10;
     private final SqliteDatabase database;
     private final ObjectMapper mapper;
 
@@ -40,6 +41,7 @@ public class ReadOnlyQueryController {
                 + (c == null ? "" : "WHERE (last_received_at > ? OR (last_received_at = ? AND match_id > ?)) ")
                 + "ORDER BY last_received_at, match_id LIMIT ?";
         try (Connection con = database.openConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
             int i = 1;
             if (c != null) { ps.setString(i++, c.time); ps.setString(i++, c.time); ps.setString(i++, c.id); }
             ps.setInt(i, size + 1);
@@ -65,6 +67,7 @@ public class ReadOnlyQueryController {
     public Map<String, Object> match(@PathVariable String matchId) throws SQLException {
         try (Connection con = database.openConnection(); PreparedStatement ps = con.prepareStatement(
                 "SELECT match_id, first_received_at, last_received_at, event_count FROM matches WHERE match_id = ?")) {
+            ps.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
             ps.setString(1, matchId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) throw notFound();
@@ -148,6 +151,7 @@ public class ReadOnlyQueryController {
         sql.append(" ORDER BY received_at, event_id LIMIT ?");
         args.add(size + 1);
         try (Connection con = database.openConnection(); PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            ps.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
             for (int i = 0; i < args.size(); i++) ps.setObject(i + 1, args.get(i));
             List<Map<String, Object>> rows = new ArrayList<>();
             try (ResultSet rs = ps.executeQuery()) {
