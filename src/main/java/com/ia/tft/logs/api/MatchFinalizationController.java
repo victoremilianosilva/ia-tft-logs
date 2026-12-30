@@ -148,12 +148,12 @@ public class MatchFinalizationController {
                     String type = rs.getString("event_type");
                     String player = rs.getString("player_id");
                     String digest = rs.getString("raw_sha256");
-                    all.append(id).append(':').append(digest).append('\\n');
+                    all.append(id).append(':').append(digest).append('\n');
                     actualTypes.merge(type, 1L, Long::sum);
                     if (player != null) {
                         PlayerStats stats = actualPlayers.computeIfAbsent(player, ignored -> new PlayerStats());
                         stats.count++;
-                        stats.hashInput.append(id).append(':').append(digest).append('\\n');
+                        stats.hashInput.append(id).append(':').append(digest).append('\n');
                         long seq = rs.getLong("player_sequence");
                         if (!rs.wasNull()) stats.sequences.add(seq);
                     }
