@@ -121,6 +121,13 @@ public class MatchFinalizationController {
         String expectedHash = hash(manifest.get("eventsSha256"), "eventsSha256");
         Map<String, Long> expectedTypes = counts(manifest.get("eventTypes"), "eventTypes");
         Map<String, Map<String, Object>> expectedPlayers = players(manifest.get("players"));
+        if (!(manifest.get("globalSequence") instanceof Map<?, ?> globalRaw)) {
+            throw new HttpStatusException(HttpStatus.BAD_REQUEST, "globalSequence must be an object");
+        }
+        @SuppressWarnings("unchecked") Map<String, Object> expectedGlobal = (Map<String, Object>) globalRaw;
+        long expectedGlobalMin = number(expectedGlobal.get("sequenceMin"), "globalSequence.sequenceMin");
+        long expectedGlobalMax = number(expectedGlobal.get("sequenceMax"), "globalSequence.sequenceMax");
+        long expectedGlobalCount = number(expectedGlobal.get("sequenceCount"), "globalSequence.sequenceCount");
 
         long actualCount = 0;
         String actualHash;
@@ -190,7 +197,14 @@ public class MatchFinalizationController {
         for (String actualPlayer : actualPlayers.keySet()) {
             if (!expectedPlayers.containsKey(actualPlayer)) mismatches.add("unexpected_player:" + actualPlayer);
         }
-        addGaps(gaps, "global", globalSequences.stream().distinct().sorted().toList());
+        List<Long> sortedGlobal = globalSequences.stream().distinct().sorted().toList();
+        long actualGlobalMin = sortedGlobal.isEmpty() ? 0 : sortedGlobal.get(0);
+        long actualGlobalMax = sortedGlobal.isEmpty() ? 0 : sortedGlobal.get(sortedGlobal.size() - 1);
+        if (expectedGlobalMin != actualGlobalMin || expectedGlobalMax != actualGlobalMax
+                || expectedGlobalCount != globalSequences.size()) {
+            mismatches.add("global_sequence_range");
+        }
+        addGaps(gaps, "global", sortedGlobal);
         if (!gaps.isEmpty()) mismatches.add("sequence_gaps");
 
         String status = hashConflict ? "conflict" : (mismatches.isEmpty() ? "complete" : "incomplete");
