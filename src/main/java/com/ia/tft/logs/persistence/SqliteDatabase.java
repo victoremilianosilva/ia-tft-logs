@@ -4,7 +4,6 @@ import io.micronaut.context.annotation.Context;
 import io.micronaut.context.annotation.Value;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import jakarta.inject.Singleton;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,7 +20,6 @@ import java.sql.Statement;
 import java.util.HexFormat;
 import java.util.List;
 
-@Singleton
 @Context
 public class SqliteDatabase {
     private static final List<String> MIGRATIONS = List.of("db/migration/V1__initial_schema.sql");
