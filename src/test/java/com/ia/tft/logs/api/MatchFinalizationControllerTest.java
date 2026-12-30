@@ -63,6 +63,14 @@ class MatchFinalizationControllerTest {
             assertEquals("complete", rs.getString("status"));
             assertFalse(rs.next());
         }
+
+        MatchIntegrityHistoryController history = new MatchIntegrityHistoryController(fixture.database, new ObjectMapper());
+        MatchIntegrityHistoryController.HistoryPage firstPage = history.history("match-1", 1, "");
+        assertEquals(1, firstPage.items().size());
+        assertNotNull(firstPage.nextCursor());
+        MatchIntegrityHistoryController.HistoryPage secondPage =
+                history.history("match-1", 1, firstPage.nextCursor());
+        assertEquals(1, secondPage.items().size());
     }
 
     @Test
