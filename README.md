@@ -1,19 +1,30 @@
-# TFT Manager — Logs de Auditoria
+# TFT Manager — API de dados de auditoria
 
-Repositório privado dedicado ao armazenamento de sessões completas publicadas pelo Viewer do TFT Manager.
+Repositório do servidor monolítico que recebe e mantém, na VPS, os dados estruturados capturados pelo Viewer do TFT Manager.
 
-## Estrutura
+## Arquitetura aprovada
 
-Cada partida publicada cria um snapshot imutável:
+- Java 21 + Micronaut HTTP Server + SQLite via JDBC.
+- Uma aplicação, um processo e um arquivo SQLite na VPS.
+- A VPS é a fonte histórica oficial dos dados estruturados.
+- A API recebe eventos; não executa auditorias, treinamento, inferência ou geração de relatórios.
+- O Viewer mantém apenas uma outbox local durável para eventos ainda não confirmados pela API. A outbox não é um histórico alternativo.
+- O Viewer continua gerando os oito logs humanos `.tft` localmente. Esses logs são publicados no GitHub conforme o fluxo operacional do projeto.
 
-`sessions/<match_id>/<snapshot_id>/publication_manifest.json`
+## Política de conteúdo deste repositório
 
-O ponteiro da publicação mais recente fica em:
+Este repositório contém **código, documentação e testes** da API. Não publicar aqui dados de partidas ou artefatos operacionais: bancos SQLite/WAL, eventos JSON/JSONL, snapshots estruturados, logits, dumps, checkpoints, exports ou relatórios de auditoria. Os logs `.tft` são os únicos artefatos de sessão destinados à publicação no GitHub, no destino de logs definido pelo projeto — não neste repositório de código da API.
 
-`sessions/<match_id>/latest.json`
+Nunca commitar tokens, credenciais, chaves privadas ou dados de outras aplicações.
 
-Os arquivos originais são divididos em partes pequenas, com hashes SHA-256 para validação. Arquivos UTF-8 permanecem legíveis; conteúdo binário ou não UTF-8 é codificado em Base64 com indicação no manifesto.
+## Documentação
 
-Este repositório não recebe código do projeto, checkpoints de treinamento ou segredos. O token de publicação deve permanecer somente na configuração local do Viewer e ter permissão Contents: Read and write restrita a este repositório.
+- [Arquitetura e decisões](docs/architecture.md)
+- [Contrato de eventos v1](docs/event-contract-v1.md)
+- [Orçamento inicial de recursos e limites](docs/resource-budget.md)
 
-Não coloque credenciais, tokens ou dados de outras aplicações neste repositório.
+Os limites numéricos são valores iniciais conservadores, não garantias de capacidade. Devem ser medidos na VPS real antes de produção e ajustados com evidência.
+
+## Estado
+
+A documentação define o contrato antes da implementação dos endpoints. A integração do Viewer, persistência, autenticação e operação Linux serão entregues nas issues subsequentes.
