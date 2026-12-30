@@ -69,6 +69,9 @@ class SqliteEventRepositoryTest {
             assertTrue(result.next());
             assertEquals(1, result.getInt("version"));
             assertEquals("initial schema", result.getString("description"));
+            assertTrue(result.next());
+            assertEquals(2, result.getInt("version"));
+            assertEquals("match finalization history", result.getString("description"));
             assertFalse(result.next());
         }
         reopened.checkpoint();

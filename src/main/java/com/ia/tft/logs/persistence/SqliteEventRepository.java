@@ -173,6 +173,25 @@ public class SqliteEventRepository {
                     integrity.executeUpdate();
                 }
 
+                try (PreparedStatement lateEvent = connection.prepareStatement("""
+                        UPDATE match_integrity SET status = 'finalization_pending', updated_at = ?
+                        WHERE match_id = ? AND status IN ('complete', 'incomplete', 'conflict')
+                        """)) {
+                    lateEvent.setString(1, event.receivedAt());
+                    lateEvent.setString(2, event.matchId());
+                    if (lateEvent.executeUpdate() > 0) {
+                        try (PreparedStatement history = connection.prepareStatement("""
+                                INSERT INTO match_finalization_history(match_id, action, status, result_json, created_at)
+                                VALUES (?, 'late_event', 'finalization_pending', ?, ?)
+                                """)) {
+                            history.setString(1, event.matchId());
+                            history.setString(2, "{\"reason\":\"late_event_received\",\"eventId\":\"" + event.eventId() + "\"}");
+                            history.setString(3, event.receivedAt());
+                            history.executeUpdate();
+                        }
+                    }
+                }
+
                 connection.commit();
                 return PersistResult.INSERTED;
             } catch (SQLException | RuntimeException exception) {
