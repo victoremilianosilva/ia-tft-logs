@@ -117,14 +117,18 @@ public class ReadOnlyQueryController {
     @Get("/matches/{matchId}/integrity")
     public Map<String, Object> integrity(@PathVariable String matchId) throws SQLException {
         try (Connection con = database.openConnection(); PreparedStatement ps = con.prepareStatement(
-                "SELECT status, manifest_json, updated_at FROM match_integrity WHERE match_id = ?")) {
+                "SELECT status, manifest_json, updated_at, length(manifest_json) AS manifest_length FROM match_integrity WHERE match_id = ?")) {
             ps.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
             ps.setString(1, matchId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) throw notFound();
+                if (rs.getLong("manifest_length") > MAX_RESPONSE_BYTES / 4) {
+                    throw new HttpStatusException(HttpStatus.REQUEST_ENTITY_TOO_LARGE, "Integrity manifest exceeds response budget");
+                }
                 Map<String, Object> result = new LinkedHashMap<>();
                 result.put("matchId", matchId); result.put("status", rs.getString("status"));
                 result.put("manifest", rs.getString("manifest_json")); result.put("updatedAt", rs.getString("updated_at"));
+                enforceResponseBudget(result);
                 return result;
             }
         }
