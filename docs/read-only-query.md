@@ -11,6 +11,7 @@ Base URL: `/api/v1`. Todas as rotas são somente leitura e retornam dados estrut
 - `GET /matches/{matchId}/players/{playerId}` — feed de eventos do jogador; aceita tipo, sequência e intervalo temporal.
 - `GET /matches/{matchId}/diagnostics` — eventos `diagnostic.recorded`, filtráveis por jogador e intervalo.
 - `GET /matches/{matchId}/integrity` — estado de integridade e manifesto persistido.
+- `GET /matches/{matchId}/integrity/history?limit=50&cursor=` — histórico paginado de finalizações e eventos tardios.
 
 ## Paginação e limites
 
