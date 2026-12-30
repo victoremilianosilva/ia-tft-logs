@@ -8,6 +8,7 @@ import io.micronaut.http.annotation.PathVariable;
 import io.micronaut.http.annotation.QueryValue;
 import io.micronaut.http.exceptions.HttpStatusException;
 import io.micronaut.scheduling.annotation.ExecuteOn;
+import io.micronaut.serde.annotation.Serdeable;
 import jakarta.inject.Singleton;
 import com.ia.tft.logs.persistence.SqliteDatabase;
 
@@ -208,5 +209,6 @@ public class ReadOnlyQueryController {
         } catch (RuntimeException invalid) { throw new HttpStatusException(HttpStatus.BAD_REQUEST, "Invalid cursor"); }
     }
     private record Cursor(String time, String id) {}
+    @Serdeable
     public record Page<T>(List<T> items, String nextCursor) {}
 }
