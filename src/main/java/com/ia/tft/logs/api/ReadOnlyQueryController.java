@@ -188,12 +188,24 @@ public class ReadOnlyQueryController {
     }
 
     private <T> Page<T> page(List<T> rows, String next) {
-        try {
-            if (mapper.writeValueAsBytes(Map.of("items", rows, "nextCursor", next == null ? "" : next)).length > MAX_RESPONSE_BYTES)
-                throw new HttpStatusException(HttpStatus.REQUEST_ENTITY_TOO_LARGE, "Response exceeds 1 MiB; reduce limit or filters");
-        } catch (HttpStatusException e) { throw e; }
-        catch (Exception e) { throw new IllegalStateException("Could not serialize query response", e); }
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("items", rows);
+        response.put("nextCursor", next == null ? "" : next);
+        enforceResponseBudget(response);
         return new Page<>(rows, next);
+    }
+
+    private void enforceResponseBudget(Object response) {
+        try {
+            if (mapper.writeValueAsBytes(response).length > MAX_RESPONSE_BYTES) {
+                throw new HttpStatusException(HttpStatus.REQUEST_ENTITY_TOO_LARGE,
+                        "Response exceeds 1 MiB; reduce limit or filters");
+            }
+        } catch (HttpStatusException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not serialize query response", e);
+        }
     }
 
     private static int limit(int value) {
