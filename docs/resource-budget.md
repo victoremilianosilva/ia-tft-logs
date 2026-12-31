@@ -17,7 +17,7 @@
 | Recurso | Limite inicial | Motivo / comportamento |
 |---|---:|---|
 | Corpo HTTP de ingestão | 4 MiB | Rejeitar antes de buffer ilimitado. |
-| Evento/linha NDJSON | 256 KiB | Limitar custo de parse e armazenamento por item. |
+| Evento/linha NDJSON | 1 MiB | Acomodar snapshots de decisão completos sem fragmentar a semântica do evento; limite individual continua explícito. |
 | Eventos por lote | 256 | Limitar transação, tempo e resposta. |
 | Executor de operações JDBC | 4 threads + fila limitada de 32 | Fila cheia retorna 503 retryable; não cria threads nem fila ilimitadas. |
 | Escritas SQLite simultâneas | 1 efetiva | SQLite serializa escritores; transações curtas. |
