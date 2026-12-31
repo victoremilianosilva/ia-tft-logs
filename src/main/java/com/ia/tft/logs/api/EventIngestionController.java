@@ -30,7 +30,7 @@ import java.util.UUID;
 @ExecuteOn("bounded-db")
 public class EventIngestionController {
     static final int MAX_EVENTS = 256;
-    static final int MAX_LINE_BYTES = 256 * 1024;
+    static final int MAX_LINE_BYTES = 1024 * 1024;
     static final int MAX_BODY_BYTES = 4 * 1024 * 1024;
 
     private final SqliteEventRepository repository;
