@@ -50,6 +50,16 @@ class EventIngestionControllerTest {
     }
 
     @Test
+    void acceptsLargeSingleEventWithoutChangingItsIdentityOnRetry() throws Exception {
+        String large = event(java.util.UUID.randomUUID().toString(),
+                "\"blob\":\"" + "x".repeat(300 * 1024) + "\"");
+
+        assertTrue(large.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 256 * 1024);
+        assertEquals("persisted", post(large).at("/results/0/status").asText());
+        assertEquals("duplicate", post(large).at("/results/0/status").asText());
+    }
+
+    @Test
     void requiresTokenAndEnforcesBatchLimit() {
         HttpClientResponseException unauthorized = assertThrows(HttpClientResponseException.class,
                 () -> client.toBlocking().exchange(HttpRequest.POST("/v1/ingest/events", event(eventId, ""))

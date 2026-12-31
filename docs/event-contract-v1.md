@@ -97,7 +97,7 @@ O corpo é NDJSON: uma linha por evento. Exemplo:
 
 Limites iniciais:
 - até 256 eventos por requisição;
-- até 256 KiB por linha/evento, incluindo envelope;
+- até 1 MiB por linha/evento, incluindo envelope;
 - até 4 MiB por corpo HTTP;
 - linha em branco não representa evento e deve ser rejeitada/contabilizada como erro de formato;
 - corpo acima dos limites deve ser rejeitado antes de acumular o conteúdo inteiro em memória, sempre que suportado pela camada HTTP.
